@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AT-TANWIR | Database Mobile Ready</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      body {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        background-color: #f8fafc;
+        overflow-x: hidden;
+      }
+
+      .glass-card {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+      }
+
+      /* Mobile Menu Animations */
+      #mobile-sidebar {
+        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .sidebar-closed {
+        transform: translateX(100%);
+      }
+      .sidebar-open {
+        transform: translateX(0);
+      }
+
+      /* Overlay for mobile menu */
+      #menu-overlay {
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+      }
+      #menu-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      /* Shimmer effect for loaders */
+      .shimmer {
+        background: linear-gradient(90deg, #edf2f7 25%, #f7fafc 50%, #edf2f7 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+      }
+      @keyframes shimmer {
+        to {
+          background-position: -200% 0;
+        }
+      }
+
+      /* Touch optimizations */
+      button,
+      a {
+        touch-action: manipulation;
+        user-select: none;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen">
+    <!-- Toast Notification (Top Center on Mobile) -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[1000] transform translate-y-[-200%] transition-all duration-500 w-[90%] max-w-sm">
+      <div class="glass-card shadow-2xl rounded-2xl p-4 flex items-center gap-4 border-l-4 border-emerald-600">
+        <div class="bg-emerald-100 p-2 rounded-xl text-emerald-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        </div>
+        <div>
+          <h4 class="font-bold text-slate-800 text-xs" id="toast-title">Sistem Aktif</h4>
+          <p class="text-[10px] text-slate-500" id="toast-msg">Data berhasil disinkronkan.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="menu-overlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[60] opacity-0"></div>
+
+    <!-- Mobile Sidebar Menu -->
+    <aside id="mobile-sidebar" class="fixed top-0 right-0 bottom-0 w-[80%] max-w-xs bg-white z-[70] sidebar-closed shadow-2xl flex flex-col">
+      <div class="p-8 flex justify-between items-center border-b border-slate-50">
+        <span class="font-black text-emerald-900 tracking-tighter">MENU</span>
+        <button onclick="toggleMenu()" class="p-2 bg-slate-100 rounded-full">
+          <svg class="w-6 h-6 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 flex flex-col gap-2">
+        <button
+          onclick="
+            switchPage('home');
+            toggleMenu();
+          "
+          class="flex items-center gap-4 p-4 rounded-2xl bg-emerald-50 text-emerald-900 font-bold"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+            ></path>
+          </svg>
+          Beranda
+        </button>
+        <button
+          id="mob-nav-santri"
+          onclick="
+            switchPage('santri');
+            toggleMenu();
+          "
+          class="flex items-center gap-4 p-4 rounded-2xl text-slate-400 font-bold opacity-50"
+          disabled
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+            ></path>
+          </svg>
+          Database Santri
+        </button>
+        <button
+          id="mob-nav-asatidz"
+          onclick="
+            switchPage('asatidz');
+            toggleMenu();
+          "
+          class="flex items-center gap-4 p-4 rounded-2xl text-slate-400 font-bold opacity-50"
+          disabled
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+            ></path>
+          </svg>
+          Database Asatidz
+        </button>
+      </div>
+      <div class="mt-auto p-6 border-t border-slate-50">
+        <button
+          id="mobAdminBtn"
+          onclick="
+            showLogin();
+            toggleMenu();
+          "
+          class="w-full py-4 bg-emerald-900 text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-emerald-900/20"
+        >
+          LOGIN ADMIN
+        </button>
+      </div>
+    </aside>
+
+    <!-- Navbar -->
+    <nav class="fixed top-0 left-0 right-0 z-50 px-4 py-3 lg:px-6 lg:py-4">
+      <div class="max-w-7xl mx-auto glass-card rounded-2xl px-4 lg:px-8 py-3 flex justify-between items-center shadow-lg">
+        <div class="flex items-center gap-3">
+          <div class="bg-emerald-900 p-2 rounded-lg">
+            <img src="https://iili.io/Bpa4hge.png" alt="Logo" class="h-6 lg:h-8 w-auto" />
+          </div>
+          <div class="hidden sm:block">
+            <h1 class="font-black text-emerald-950 text-base lg:text-xl tracking-tighter leading-none">AT-TANWIR</h1>
+            <span class="text-[8px] font-bold text-emerald-700 tracking-[0.2em] uppercase opacity-60">Digital Center</span>
+          </div>
+        </div>
+
+        <!-- Desktop Links -->
+        <div class="hidden lg:flex gap-8 text-[11px] font-black uppercase tracking-widest text-slate-500 items-center">
+          <button onclick="switchPage('home')" class="hover:text-emerald-800 transition-all">Beranda</button>
+          <button id="nav-santri" onclick="switchPage('santri')" class="opacity-30 cursor-not-allowed" disabled>Santri</button>
+          <button id="nav-asatidz" onclick="switchPage('asatidz')" class="opacity-30 cursor-not-allowed" disabled>Asatidz</button>
+          <button id="adminBtn" onclick="showLogin()" class="bg-emerald-900 text-white px-6 py-2.5 rounded-full hover:bg-emerald-800 shadow-lg shadow-emerald-900/20 transition-all">
+            Login Admin
+          </button>
+        </div>
+
+        <!-- Hamburger Button (Mobile Only) -->
+        <button onclick="toggleMenu()" class="lg:hidden p-3 bg-slate-50 rounded-xl text-emerald-900 shadow-inner">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Login Modal (Full screen on mobile) -->
+    <div id="loginModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-slate-900/80 backdrop-blur-xl p-4">
+      <div class="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden transform transition-all border border-slate-100">
+        <div class="bg-emerald-900 p-10 text-white">
+          <h3 class="text-3xl font-black tracking-tighter">Otoritas</h3>
+          <p class="text-emerald-200/60 text-sm">Masukkan kunci akses admin</p>
+        </div>
+        <div class="p-8 space-y-6">
+          <input
+            type="password"
+            id="adminPassword"
+            placeholder="PIN Akses"
+            class="w-full p-5 bg-slate-100 border-2 border-slate-100 rounded-2xl focus:border-emerald-600 outline-none text-center text-2xl font-black tracking-[0.5em]"
+          />
+          <div class="flex flex-col gap-3">
+            <button onclick="verifyAdmin()" id="btnLoginSubmit" class="w-full py-5 bg-emerald-900 text-white rounded-2xl font-black shadow-xl shadow-emerald-900/30">BUKA AKSES</button>
+            <button onclick="closeLogin()" class="w-full py-3 font-bold text-slate-400">Batalkan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main id="home-page" class="pt-28 lg:pt-36 pb-20 px-4 lg:px-6 max-w-7xl mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Hero Section -->
+        <div class="lg:col-span-7 space-y-6 lg:space-y-8 text-center lg:text-left">
+          <div class="space-y-3">
+            <span class="inline-block py-1 px-3 bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-widest rounded-full">Sistem Database Terpadu</span>
+            <h2 class="text-4xl lg:text-7xl font-black text-slate-900 leading-[1.1] tracking-tighter">
+              Data Terpusat <br class="hidden lg:block" />
+              <span class="text-emerald-800">AT-TANWIR.</span>
+            </h2>
+            <p class="text-slate-500 text-sm lg:text-lg max-w-xl mx-auto lg:mx-0 leading-relaxed">
+              Sinkronisasi data santri dan asatidz kini lebih mudah dan aman melalui platform cloud khusus pesantren.
+            </p>
+          </div>
+
+          <!-- Admin Quick Actions -->
+          <div id="admin-actions" class="hidden flex flex-col sm:flex-row gap-3 opacity-0 translate-y-4 transition-all duration-700">
+            <button onclick="switchPage('form-santri')" class="px-8 py-4 bg-emerald-900 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-xl shadow-emerald-900/30">
+              Tambah Santri
+            </button>
+            <button onclick="switchPage('form-asatidz')" class="px-8 py-4 bg-slate-900 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-xl shadow-slate-900/10">
+              Data Asatidz
+            </button>
+          </div>
+
+          <div id="visitor-msg" class="p-4 bg-white border border-emerald-100 rounded-2xl inline-flex items-center gap-3">
+            <div class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+            <p class="text-emerald-950 font-bold text-xs italic">Menunggu otorisasi admin...</p>
+          </div>
+
+          <!-- Counters Grid -->
+          <div class="grid grid-cols-2 gap-4 lg:gap-6 mt-8">
+            <div class="glass-card p-6 lg:p-8 rounded-[2rem] shadow-xl text-left">
+              <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Santri</h4>
+              <div class="flex items-baseline gap-2">
+                <span id="count-santri" class="text-3xl lg:text-5xl font-black text-slate-900">0</span>
+                <span class="text-emerald-600 font-bold text-[10px]">+LIVE</span>
+              </div>
+            </div>
+            <div class="glass-card p-6 lg:p-8 rounded-[2rem] shadow-xl text-left">
+              <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Asatidz</h4>
+              <div class="flex items-baseline gap-2">
+                <span id="count-asatidz" class="text-3xl lg:text-5xl font-black text-slate-900">0</span>
+                <span class="text-blue-600 font-bold text-[10px]">Aktif</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Statistics Chart (Hidden on small mobile if needed, but here responsive) -->
+        <div class="lg:col-span-5 w-full">
+          <div class="glass-card p-6 lg:p-8 rounded-[2.5rem] shadow-2xl h-full border-white/50">
+            <div class="mb-4">
+              <h4 class="font-black text-slate-800 text-sm">Grafik Dinamis</h4>
+              <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Laporan Real-time</p>
+            </div>
+            <div class="relative h-48 lg:h-64 w-full">
+              <canvas id="growthChart"></canvas>
+            </div>
+            <div class="mt-6 p-4 bg-slate-900 rounded-2xl flex items-center justify-between text-white">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-emerald-500/20 rounded-xl flex items-center justify-center">
+                  <svg class="w-5 h-5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path
+                      d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"
+                    ></path>
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-[9px] uppercase tracking-widest font-black opacity-50">Stabilitas Cloud</p>
+                  <p class="font-bold text-sm">99.9% Online</p>
+                </div>
+              </div>
+              <div class="w-2 h-2 bg-emerald-400 rounded-full animate-ping"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Table Page (Optimized for Mobile) -->
+    <section id="table-page" class="hidden pt-28 pb-20 px-4 lg:px-6 max-w-7xl mx-auto">
+      <div class="flex flex-col gap-6 mb-8">
+        <button onclick="switchPage('home')" class="text-[10px] font-black text-emerald-900 uppercase tracking-widest flex items-center gap-2">← Kembali</button>
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+          <h2 id="table-title" class="text-4xl lg:text-5xl font-black text-slate-900 tracking-tighter">Database</h2>
+          <input
+            type="text"
+            id="searchInput"
+            onkeyup="filterTable()"
+            placeholder="Cari data..."
+            class="w-full sm:w-64 p-4 rounded-xl border-2 border-slate-100 outline-none focus:border-emerald-900 text-sm shadow-sm"
+          />
+        </div>
+      </div>
+      <div class="glass-card rounded-[2rem] overflow-x-auto shadow-xl border-white/50 no-scrollbar">
+        <table class="w-full text-left min-w-[600px]">
+          <thead class="bg-slate-50 text-[10px] font-black uppercase tracking-widest text-slate-400">
+            <tr id="tableHeader"></tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-50"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Form Page (Mobile Friendly) -->
+    <section id="form-page" class="hidden pt-28 pb-20 px-4 lg:px-6 max-w-2xl mx-auto">
+      <div class="glass-card rounded-[2.5rem] p-8 lg:p-12 shadow-2xl border-white">
+        <h2 id="form-title" class="text-3xl font-black text-slate-900 tracking-tighter mb-8">Input Data</h2>
+        <form id="mainForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
+          <input type="hidden" id="entryType" name="type" />
+          <div class="space-y-1">
+            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Nama Lengkap</label>
+            <input type="text" name="nama" required class="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-emerald-900 transition-all" />
+          </div>
+          <div class="space-y-1">
+            <label id="label-id" class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">ID Arsip</label>
+            <input type="text" name="idNum" required class="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-emerald-900 transition-all" />
+          </div>
+          <div id="extra-field-container"></div>
+          <div id="address-field" class="space-y-1">
+            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Domisili</label>
+            <textarea name="alamat" rows="3" class="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-emerald-900 transition-all"></textarea>
+          </div>
+          <div class="space-y-1">
+            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Lampiran Berkas</label>
+            <input type="file" id="fileInput" accept="application/pdf,image/*" required class="w-full text-xs text-slate-400 p-2 border-2 border-dashed border-slate-200 rounded-2xl" />
+          </div>
+          <button type="submit" class="w-full py-5 bg-emerald-900 text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-emerald-900/30">SIMPAN KE CLOUD</button>
+        </form>
+      </div>
+    </section>
+
+    <script>
+      const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw91Ay4OetkRMfalU-EsOLJuk1m66r5Y6L5-fWfIBG3QpCnAzn7moyVo7SyjzwctqRQ/exec";
+      let isAdmin = false;
+      let mainChart;
+
+      // --- NAVIGATION LOGIC ---
+      function toggleMenu() {
+        const sidebar = document.getElementById("mobile-sidebar");
+        const overlay = document.getElementById("menu-overlay");
+        const isOpen = sidebar.classList.contains("sidebar-open");
+
+        if (isOpen) {
+          sidebar.classList.replace("sidebar-open", "sidebar-closed");
+          overlay.classList.remove("active");
+        } else {
+          sidebar.classList.replace("sidebar-closed", "sidebar-open");
+          overlay.classList.add("active");
+        }
+      }
+
+      document.getElementById("menu-overlay").addEventListener("click", toggleMenu);
+
+      // --- UI HELPERS ---
+      function showToast(title, msg) {
+        const t = document.getElementById("toast");
+        document.getElementById("toast-title").innerText = title;
+        document.getElementById("toast-msg").innerText = msg;
+        t.style.transform = "translateY(0) translateX(-50%)";
+        setTimeout(() => {
+          t.style.transform = "translateY(-200%) translateX(-50%)";
+        }, 3500);
+      }
+
+      function animateValue(obj, start, end, duration) {
+        let startTimestamp = null;
+        const step = (timestamp) => {
+          if (!startTimestamp) startTimestamp = timestamp;
+          const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+          obj.innerHTML = Math.floor(progress * (end - start) + start);
+          if (progress < 1) window.requestAnimationFrame(step);
+        };
+        window.requestAnimationFrame(step);
+      }
+
+      // --- CHART SYSTEM ---
+      function initChart(santriData = [5, 12, 18, 25, 30, 45], asatidzData = [2, 4, 8, 12, 15, 18]) {
+        const ctx = document.getElementById("growthChart").getContext("2d");
+        if (mainChart) mainChart.destroy();
+
+        mainChart = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun"],
+            datasets: [
+              {
+                label: "Santri",
+                data: santriData,
+                borderColor: "#064e3b",
+                backgroundColor: "rgba(6, 78, 59, 0.1)",
+                fill: true,
+                tension: 0.4,
+                borderWidth: 3,
+                pointRadius: 0,
+              },
+              {
+                label: "Asatidz",
+                data: asatidzData,
+                borderColor: "#3b82f6",
+                borderWidth: 2,
+                borderDash: [5, 5],
+                fill: false,
+                tension: 0.4,
+                pointRadius: 0,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { display: false },
+              x: { grid: { display: false }, ticks: { font: { weight: "bold", size: 9 } } },
+            },
+          },
+        });
+      }
+
+      // --- AUTH ---
+      function showLogin() {
+        if (isAdmin) {
+          showToast("Sistem", "Admin sudah aktif.");
+          return;
+        }
+        document.getElementById("loginModal").classList.remove("hidden");
+      }
+
+      function closeLogin() {
+        document.getElementById("loginModal").classList.add("hidden");
+      }
+
+      function verifyAdmin() {
+        const pass = document.getElementById("adminPassword").value;
+        const btn = document.getElementById("btnLoginSubmit");
+
+        btn.innerHTML = "CHECKING...";
+
+        setTimeout(() => {
+          if (pass === "bukakunci") {
+            isAdmin = true;
+            closeLogin();
+
+            // Show Admin UI Actions
+            const actions = document.getElementById("admin-actions");
+            actions.classList.remove("hidden");
+            setTimeout(() => actions.classList.remove("opacity-0", "translate-y-4"), 100);
+
+            document.getElementById("visitor-msg").classList.add("hidden");
+
+            // Update Nav Buttons
+            ["nav-santri", "nav-asatidz", "mob-nav-santri", "mob-nav-asatidz"].forEach((id) => {
+              const el = document.getElementById(id);
+              el.disabled = false;
+              el.classList.remove("opacity-30", "opacity-50", "cursor-not-allowed");
+              el.classList.add("text-emerald-900");
+            });
+
+            document.getElementById("adminBtn").innerText = "ADMIN ON";
+            document.getElementById("mobAdminBtn").innerText = "ADMIN AKTIF";
+            document.getElementById("mobAdminBtn").classList.replace("bg-emerald-900", "bg-emerald-600");
+
+            showToast("Akses Diberikan", "Dashboard admin kini dapat dikelola.");
+          } else {
+            showToast("Akses Ditolak", "PIN yang Anda masukkan salah.");
+            btn.innerHTML = "BUKA AKSES";
+          }
+        }, 800);
+      }
+
+      // --- CORE LOGIC ---
+      function switchPage(page) {
+        if ((page === "santri" || page === "asatidz" || page.startsWith("form-")) && !isAdmin) {
+          showLogin();
+          return;
+        }
+
+        document.getElementById("home-page").classList.add("hidden");
+        document.getElementById("form-page").classList.add("hidden");
+        document.getElementById("table-page").classList.add("hidden");
+
+        if (page === "home") {
+          document.getElementById("home-page").classList.remove("hidden");
+          refreshStats();
+        } else if (page.startsWith("form-")) {
+          setupForm(page.split("-")[1]);
+        } else {
+          loadTableData(page);
+        }
+        window.scrollTo(0, 0);
+      }
+
+      function setupForm(type) {
+        const page = document.getElementById("form-page");
+        const title = document.getElementById("form-title");
+        const idLabel = document.getElementById("label-id");
+        const extra = document.getElementById("extra-field-container");
+        const address = document.getElementById("address-field");
+
+        page.classList.remove("hidden");
+        document.getElementById("entryType").value = type;
+        document.getElementById("mainForm").reset();
+
+        if (type === "santri") {
+          title.innerText = "Registrasi Santri";
+          idLabel.innerText = "NIS Santri";
+          extra.innerHTML = "";
+          address.classList.remove("hidden");
+        } else {
+          title.innerText = "Registrasi Asatidz";
+          idLabel.innerText = "Jabatan";
+          extra.innerHTML = `
+          <div class="space-y-1">
+            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Spesialisasi</label>
+            <input type="text" name="spesialisasi" required class="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-emerald-900 transition-all">
+          </div>
+        `;
+          address.classList.add("hidden");
+        }
+      }
+
+      async function loadTableData(type) {
+        const loadingEl = document.createElement("div");
+        loadingEl.id = "global-loading";
+        loadingEl.className = "fixed inset-0 z-[200] bg-white/60 backdrop-blur-md flex items-center justify-center font-black text-emerald-900 tracking-widest";
+        loadingEl.innerHTML = "MEMUAT DATABASE...";
+        document.body.appendChild(loadingEl);
+
+        try {
+          const response = await fetch(`${WEB_APP_URL}?action=getData&type=${type}`);
+          const data = await response.json();
+
+          document.getElementById("table-page").classList.remove("hidden");
+          document.getElementById("table-title").innerText = type === "santri" ? "Santri" : "Asatidz";
+
+          renderTable(type, data);
+        } catch (err) {
+          showToast("Error", "Gagal memuat data.");
+        } finally {
+          document.getElementById("global-loading").remove();
+        }
+      }
+
+      function renderTable(type, data) {
+        const header = document.getElementById("tableHeader");
+        const body = document.getElementById("tableBody");
+
+        if (type === "santri") {
+          header.innerHTML = `<th class="p-6">Nama</th><th class="p-6">NIS</th><th class="p-6">Alamat</th><th class="p-6">Aksi</th>`;
+          body.innerHTML = data
+            .map(
+              (item, idx) => `
+          <tr class="hover:bg-slate-50 transition-all">
+            <td class="p-6 font-bold text-slate-900 text-sm">${item.nama || "-"}</td>
+            <td class="p-6 text-slate-400 font-mono text-[10px]">${item.nis || "-"}</td>
+            <td class="p-6 text-slate-500 text-xs truncate max-w-[150px]">${item.alamat || "-"}</td>
+            <td class="p-6 flex gap-2">
+              <a href="${item.url_kk}" target="_blank" class="p-2 bg-emerald-100 text-emerald-700 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg></a>
+              <button onclick="deleteRow('santri', ${idx})" class="p-2 bg-red-50 text-red-600 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+            </td>
+          </tr>
+        `,
+            )
+            .join("");
+        } else {
+          header.innerHTML = `<th class="p-6">Nama</th><th class="p-6">Jabatan</th><th class="p-6">Bidang</th><th class="p-6">Aksi</th>`;
+          body.innerHTML = data
+            .map(
+              (item, idx) => `
+          <tr class="hover:bg-slate-50 transition-all">
+            <td class="p-6 font-bold text-slate-900 text-sm">${item.nama || "-"}</td>
+            <td class="p-6 text-slate-400 font-black text-[10px] uppercase">${item.jabatan || "-"}</td>
+            <td class="p-6 text-emerald-800 text-xs font-bold">${item.spesialisasi || "-"}</td>
+            <td class="p-6 flex gap-2">
+              <a href="${item.url_file}" target="_blank" class="p-2 bg-blue-100 text-blue-700 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg></a>
+              <button onclick="deleteRow('asatidz', ${idx})" class="p-2 bg-red-50 text-red-600 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+            </td>
+          </tr>
+        `,
+            )
+            .join("");
+        }
+      }
+
+      async function handleFormSubmit(e) {
+        e.preventDefault();
+        const form = e.target;
+        const btn = form.querySelector("button");
+        const originalText = btn.innerHTML;
+
+        btn.innerHTML = "MENYIMPAN...";
+        btn.disabled = true;
+
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        const fileInput = document.getElementById("fileInput");
+
+        if (fileInput.files.length > 0) {
+          const file = fileInput.files[0];
+          const reader = new FileReader();
+          reader.onload = async (ev) => {
+            data.filePdf = ev.target.result;
+            data.fileName = file.name;
+            data.fileMimeType = file.type;
+
+            try {
+              await fetch(`${WEB_APP_URL}?action=processForm`, {
+                method: "POST",
+                mode: "no-cors",
+                body: JSON.stringify(data),
+              });
+              showToast("Sukses", "Data baru telah tersimpan di cloud.");
+              switchPage("home");
+            } catch (err) {
+              showToast("Gagal", "Error koneksi server.");
+            } finally {
+              btn.innerHTML = originalText;
+              btn.disabled = false;
+            }
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+
+      async function deleteRow(type, index) {
+        if (!confirm("Data akan dihapus permanen. Lanjutkan?")) return;
+        try {
+          await fetch(`${WEB_APP_URL}?action=deleteData`, {
+            method: "POST",
+            mode: "no-cors",
+            body: JSON.stringify({ type, index }),
+          });
+          showToast("Terhapus", "Data telah dibersihkan.");
+          loadTableData(type);
+        } catch (err) {
+          showToast("Error", "Gagal menghapus.");
+        }
+      }
+
+      async function refreshStats() {
+        try {
+          const sRes = await fetch(`${WEB_APP_URL}?action=getData&type=santri`);
+          const aRes = await fetch(`${WEB_APP_URL}?action=getData&type=asatidz`);
+          const sData = await sRes.json();
+          const aData = await aRes.json();
+
+          animateValue(document.getElementById("count-santri"), 0, sData.length, 2000);
+          animateValue(document.getElementById("count-asatidz"), 0, aData.length, 2000);
+
+          initChart([Math.floor(sData.length / 3), Math.floor(sData.length / 2), sData.length], [Math.floor(aData.length / 2), aData.length]);
+        } catch (err) {
+          console.error("Stats refresh failed");
+        }
+      }
+
+      function filterTable() {
+        const q = document.getElementById("searchInput").value.toLowerCase();
+        const rows = document.getElementById("tableBody").getElementsByTagName("tr");
+        for (let r of rows) {
+          r.style.display = r.innerText.toLowerCase().includes(q) ? "" : "none";
+        }
+      }
+
+      window.onload = () => {
+        initChart();
+        refreshStats();
+      };
+    </script>
+  </body>
+</html>
